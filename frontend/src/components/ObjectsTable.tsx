@@ -4,20 +4,26 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import {
     Button,
     CircularProgress,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+    Typography
 } from '@mui/material';
 import {enUS} from '@mui/x-data-grid/locales';
 import {
     AccessRights, Location,
     Coordinates, Color, Country,
-    // importHistoryData,
+    importHistoryData,
     RowData,
 } from "../interfaces.ts";
 import axiosInstance from "../axiosConfig.ts";
 import ObjectControlModal from "./reusable/ObjectControlModal.tsx";
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
-// import FileDownloadIcon from '@mui/icons-material/FileDownload';
-// import HistoryIcon from '@mui/icons-material/History';
-// import CloseIcon from '@mui/icons-material/Close';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import HistoryIcon from '@mui/icons-material/History';
+import CloseIcon from '@mui/icons-material/Close';
 import {useSelector} from "react-redux";
 import {RootState} from "../stores/store.ts";
 import Notification from "./reusable/Notification.tsx";
@@ -31,13 +37,13 @@ const CollectionObjectsDataGrid: React.FC = () => {
     const [chosenObject, setChosenObject] = useState<RowData>()
     const [isNewPerson, setIsNewPerson] = useState<boolean>(false)
     const [requestError, setRequestError] = useState<boolean>(false)
-    // const [importFileActive, setImportFileActive] = useState<boolean>(false)
-    // const [selectedFile, setSelectedFile] = useState<File | null>(null)
-    // const [importInProgress, setImportInProgress] = useState<boolean>(false)
-    // const [openImportHistory, setOpenImportHistory] = useState<boolean>(false)
-    // const [fileImportStatus, setFileImportStatus] = useState<string>('')
+    const [importFileActive, setImportFileActive] = useState<boolean>(false)
+    const [selectedFile, setSelectedFile] = useState<File | null>(null)
+    const [importInProgress, setImportInProgress] = useState<boolean>(false)
+    const [openImportHistory, setOpenImportHistory] = useState<boolean>(false)
+    const [fileImportStatus, setFileImportStatus] = useState<string>('')
 
-    // const [importHistoryData, setImportHistoryData] = useState<importHistoryData[]>()
+    const [importHistoryData, setImportHistoryData] = useState<importHistoryData[]>()
 
     const user = useSelector((state: RootState) => state.user);
 
@@ -70,13 +76,13 @@ const CollectionObjectsDataGrid: React.FC = () => {
         return user.roles.includes(AccessRights.ADMIN)
     }
 
-    // const fetchImportHistoryData = () => {
-    //     const url = isAdmin() ? 'api/import-history' : 'api/import-history/my';
-    //
-    //     axiosInstance.get(url)
-    //         .then(response => setImportHistoryData(response.data))
-    //         .catch(() => setRequestError(true));
-    // }
+    const fetchImportHistoryData = () => {
+        const url = isAdmin() ? 'api/import-history' : 'api/import-history/my';
+
+        axiosInstance.get(url)
+            .then(response => setImportHistoryData(response.data))
+            .catch(() => setRequestError(true));
+    }
 
     useEffect(() => {
         fetchGroups()
@@ -90,19 +96,22 @@ const CollectionObjectsDataGrid: React.FC = () => {
         return <div><CircularProgress size={24} sx={{marginTop: 2, marginBottom: 2}} /></div>;
     }
 
+
     const createObject = () => {
         setIsNewPerson(true)
         setOpen(true)
     }
 
-    // const openImportModal = () => {
-    //     setImportFileActive(true)
-    // }
-    //
-    // const openImportHistoryModal = () => {
-    //     fetchImportHistoryData()
-    //     setOpenImportHistory(true)
-    // }
+    const openImportModal = () => {
+        setImportFileActive(true)
+    }
+
+    const openImportHistoryModal = () => {
+        fetchImportHistoryData()
+        setOpenImportHistory(true)
+    }
+
+
 
     const handleClickOpen: GridEventListener<'rowClick'> = (params) => {
         setChosenObject(params.row);
@@ -116,54 +125,65 @@ const CollectionObjectsDataGrid: React.FC = () => {
     };
 
 
-    // const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    //     const file = event.target.files?.[0];
-    //     if (file) {
-    //         if (file.type !== "application/json") {
-    //             alert("Please choose a json file");
-    //             return;
-    //         }
-    //         setSelectedFile(file);
-    //     }
-    // };
-    //
-    // const handleFileUpload = async () => {
-    //     if (!selectedFile) {
-    //         console.log("No file selected.");
-    //         return;
-    //     }
-    //
-    //     const formData = new FormData();
-    //     formData.append("file", selectedFile);
-    //
-    //     // Отправка файла через axios или любой другой механизм
-    //     setImportInProgress(true)
-    //
-    //     await axiosInstance.post("/api/import", formData, {
-    //         headers: {
-    //             "Content-Type": "multipart/form-data",
-    //         },
-    //     })
-    //         .then(response => {
-    //             if (response.status === 200) setFileImportStatus('success')
-    //         })
-    //         .catch(() => {
-    //             setFileImportStatus('error')
-    //         })
-    //         .finally(() => {
-    //             setImportInProgress(false)
-    //             closeFileImport()
-    //         })
-    // };
-    //
-    // const closeFileImport = () => {
-    //     setImportFileActive(false)
-    //     setSelectedFile(null)
-    // }
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            // Kiểm tra nếu file không phải JSON hoặc XML
+            if (!["application/json", "application/xml", "text/xml"].includes(file.type)) {
+                alert("Please choose a JSON file");
+                return;
+            }
+            setSelectedFile(file);
+        }
+    };
 
-    // const closeImportHistory = () => {
-    //     setOpenImportHistory(false)
-    // }
+
+    const handleFileUpload = async () => {
+        if (!selectedFile) {
+            console.log("No file selected.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        // Xác định kiểu dữ liệu của file (JSON hoặc XML)
+        const fileType = selectedFile.type;
+        let acceptHeader = "application/json"; // Mặc định JSON
+
+        if (fileType === "application/xml" || fileType === "text/xml") {
+            acceptHeader = "application/xml";
+        }
+
+        setImportInProgress(true);
+
+        await axiosInstance.post("/api/import", formData, {
+            headers: {
+                "Content-Type": "multipart/form-data",
+                "Accept": acceptHeader,  // Đảm bảo server biết đang nhận XML hoặc JSON
+            },
+        })
+            .then(response => {
+                if (response.status === 200) setFileImportStatus('success');
+            })
+            .catch(() => {
+                setFileImportStatus('error');
+            })
+            .finally(() => {
+                setImportInProgress(false);
+                closeFileImport();
+            });
+    };
+
+
+    const closeFileImport = () => {
+        setImportFileActive(false)
+        setSelectedFile(null)
+    }
+
+    const closeImportHistory = () => {
+        setOpenImportHistory(false)
+    }
 
     const handleSelectionChange = (newSelection: any) => {
         setSelectedRowIds(newSelection);
@@ -236,11 +256,11 @@ const CollectionObjectsDataGrid: React.FC = () => {
         { field: 'birthday', headerName: 'Birthday', width: 110, renderCell: (params) => {
                 return `${params.value.getDate().toString().padStart(2, '0')}.${params.value.getMonth() + 1}.${params.value.getFullYear()}`
             }},
-        { field: 'nationality', headerName: 'Country', width: 100},
-
-        { field: 'createdBy', headerName: 'createdBy', width: 90, renderCell: (params) => {
-            return params.value === user.id ? `${params.value} (You)` : params.value
-            }}
+        { field: 'nationality', headerName: 'Country', width: 100}
+        // ,
+        // { field: 'createdBy', headerName: 'createdBy', width: 90, renderCell: (params) => {
+        //     return params.value === user.id ? `${params.value} (You)` : params.value
+        //     }}
     ];
 
 
@@ -252,18 +272,18 @@ const CollectionObjectsDataGrid: React.FC = () => {
                         <AddCircleOutlineIcon sx={{marginRight: 1}}/>
                         Add person
                     </Button>
-                    {/*<Button onClick={openImportModal} variant="contained">*/}
-                    {/*    <FileDownloadIcon sx={{marginRight: 1}}/>*/}
-                    {/*    Import from file*/}
-                    {/*</Button>*/}
+                    <Button onClick={openImportModal} variant="contained">
+                       <FileDownloadIcon sx={{marginRight: 1}}/>
+                        Import from file
+                    </Button>
                 </div>
 
-                {/*<div style={{display: "flex", justifyContent: "right", flexGrow: 1, marginRight: "5px"}}>*/}
-                {/*    <Button onClick={openImportHistoryModal} variant="contained">*/}
-                {/*        <HistoryIcon sx={{marginRight: 1}}/>*/}
-                {/*       Show import history*/}
-                {/*    </Button>*/}
-                {/*</div>*/}
+                <div style={{display: "flex", justifyContent: "right", flexGrow: 1, marginRight: "5px"}}>
+                    <Button onClick={openImportHistoryModal} variant="contained">
+                        <HistoryIcon sx={{marginRight: 1}}/>
+                       Show import history
+                    </Button>
+                </div>
 
                 <div>
                     {selectedRowIds.length !== 0 &&
@@ -314,138 +334,131 @@ const CollectionObjectsDataGrid: React.FC = () => {
                 />
             }
 
-            {/*<Dialog open={importFileActive} onClose={closeFileImport} sx={{ '& .MuiDialog-paper': { width: '360px', maxWidth: 'none' } }}>*/}
-            {/*    <DialogTitle>Import groups from file</DialogTitle>*/}
-            {/*    <DialogContent>*/}
-            {/*        {importInProgress ?*/}
-            {/*            <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", justifyContent: "center"}}>*/}
-            {/*                <CircularProgress size={40}/>*/}
-            {/*                <Typography>*/}
-            {/*                    Import in progress...*/}
-            {/*                </Typography>*/}
-            {/*            </div>*/}
+            <Dialog open={importFileActive} onClose={closeFileImport} sx={{ '& .MuiDialog-paper': { width: '360px', maxWidth: 'none' } }}>
+                <DialogTitle>Import groups from file</DialogTitle>
+                <DialogContent>
+                    {importInProgress ?
+                        <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", justifyContent: "center"}}>
+                            <CircularProgress size={40}/>
+                            <Typography>
+                                Import in progress...
+                            </Typography>
+                        </div>
 
-            {/*            :*/}
-            {/*            <div style={{*/}
-            {/*                display: "flex",*/}
-            {/*                flexDirection: "row",*/}
-            {/*                alignItems: "center",*/}
-            {/*                justifyContent: "center",*/}
-            {/*                gap: "20px"*/}
-            {/*            }}>*/}
-            {/*                <Button*/}
-            {/*                    variant="contained"*/}
-            {/*                    component="label"*/}
-            {/*                >*/}
-            {/*                    Select file*/}
-            {/*                    <input*/}
-            {/*                        type="file"*/}
-            {/*                        hidden*/}
-            {/*                        onChange={handleFileChange}*/}
-            {/*                        accept=".json"*/}
-            {/*                    />*/}
-            {/*                </Button>*/}
-
-            {/*                {selectedFile ? <p>Selected file: {selectedFile.name}</p> : "No file selected"}*/}
-            {/*            </div>*/}
-
-            {/*        }*/}
+                        :
+                        <div style={{
+                            display: "flex",
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "20px"
+                        }}>
+                            <Button variant="contained" component="label">
+                                Select file
+                                <input type="file" hidden onChange={handleFileChange} accept=".json,.xml" />
+                            </Button>
 
 
-            {/*    </DialogContent>*/}
+                            {selectedFile ? <p>Selected file: {selectedFile.name}</p> : "No file selected"}
+                        </div>
 
-            {/*    <DialogActions>*/}
-            {/*        <Button*/}
-            {/*            variant="outlined"*/}
-            {/*            color="error"*/}
-            {/*            onClick={closeFileImport}*/}
-            {/*        >Cancel</Button>*/}
+                    }
 
-            {/*        <Button*/}
-            {/*            variant="contained"*/}
-            {/*            color="primary"*/}
-            {/*            onClick={handleFileUpload}*/}
-            {/*            disabled={!selectedFile}*/}
-            {/*        >*/}
-            {/*            Start import*/}
-            {/*        </Button>*/}
-            {/*    </DialogActions>*/}
 
-            {/*</Dialog>*/}
+                </DialogContent>
 
-            {/*<Dialog open={openImportHistory} onClose={closeImportHistory} sx={{ '& .MuiDialog-paper': { width: '850px', maxWidth: 'none' } }}>*/}
-            {/*    <DialogTitle>*/}
-            {/*        <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>*/}
-            {/*            Import history*/}
-            {/*            <IconButton onClick={closeImportHistory}>*/}
-            {/*                <CloseIcon/>*/}
-            {/*            </IconButton>*/}
-            {/*        </div>*/}
+                <DialogActions>
+                    <Button
+                        variant="outlined"
+                        color="error"
+                        onClick={closeFileImport}
+                    >Cancel</Button>
 
-            {/*    </DialogTitle>*/}
-            {/*    <DialogContent>*/}
-            {/*        <TableContainer component={Paper}>*/}
-            {/*            <Table sx={{ minWidth: 750 }} aria-label="simple table">*/}
-            {/*                <TableHead>*/}
-            {/*                    <TableRow>*/}
-            {/*                        <TableCell>Operation id</TableCell>*/}
-            {/*                        <TableCell align="center">Status</TableCell>*/}
-            {/*                        <TableCell align="center">Operation starter</TableCell>*/}
-            {/*                        <TableCell align="center">Objects added</TableCell>*/}
-            {/*                        <TableCell align="center">File</TableCell>*/}
-            {/*                    </TableRow>*/}
-            {/*                </TableHead>*/}
-            {/*                <TableBody>*/}
-            {/*                    {importHistoryData && importHistoryData*/}
-            {/*                        .filter((row) => isAdmin() || row.userId === user.id)*/}
-            {/*                        .map((row) => (*/}
-            {/*                        <TableRow*/}
-            {/*                            key={row.id}*/}
-            {/*                            sx={{ '&:last-child td, &:last-child th': { border: 0 } }}*/}
-            {/*                        >*/}
-            {/*                            <TableCell component="th" scope="row">*/}
-            {/*                                {row.id}*/}
-            {/*                            </TableCell>*/}
-            {/*                            <TableCell align="center">*/}
-            {/*                                <p style={{margin: "0", color: row.status === 'SUCCESS' ? "green" : "#C10020"}}>{row.status}</p>*/}
-            {/*                            </TableCell>*/}
-            {/*                            <TableCell align="center">{row.userId}</TableCell>*/}
-            {/*                            <TableCell align="center">{row.objectsCount}</TableCell>*/}
-            {/*                            <TableCell align="center">*/}
-            {/*                                {row.status === 'SUCCESS' &&*/}
-            {/*                                    <IconButton*/}
-            {/*                                        onClick={() => {downloadFile(row.fileName)}}*/}
-            {/*                                    >*/}
-            {/*                                        <FileDownloadIcon/>*/}
-            {/*                                    </IconButton>*/}
-            {/*                                }*/}
-            {/*                            </TableCell>*/}
-            {/*                        </TableRow>*/}
-            {/*                    ))}*/}
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={handleFileUpload}
+                        disabled={!selectedFile}
+                    >
+                        Start import
+                    </Button>
+                </DialogActions>
 
-            {/*                </TableBody>*/}
-            {/*            </Table>*/}
-            {/*        </TableContainer>*/}
+            </Dialog>
 
-            {/*        {importHistoryData && importHistoryData.filter((row) => isAdmin() || row.userId === user.id).length === 0 &&*/}
-            {/*            <Typography color="#A9A9A9" fontSize="25px" fontStyle="italic" sx={{display: "flex", justifyContent: "center", marginTop: "10px"}}>*/}
-            {/*                Nothing to show*/}
-            {/*            </Typography>*/}
-            {/*        }*/}
+            <Dialog open={openImportHistory} onClose={closeImportHistory} sx={{ '& .MuiDialog-paper': { width: '850px', maxWidth: 'none' } }}>
+                <DialogTitle>
+                    <div style={{ display: "flex", flexDirection: "row", justifyContent: "space-between", alignItems: "center"}}>
+                        Import history
+                        <IconButton onClick={closeImportHistory}>
+                            <CloseIcon/>
+                        </IconButton>
+                    </div>
 
-            {/*    </DialogContent>*/}
+                </DialogTitle>
+                <DialogContent>
+                    <TableContainer component={Paper}>
+                        <Table sx={{ minWidth: 750 }} aria-label="simple table">
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell>Operation id</TableCell>
+                                    <TableCell align="center">Status</TableCell>
+                                    <TableCell align="center">Operation starter</TableCell>
+                                    <TableCell align="center">Objects added</TableCell>
+                                    <TableCell align="center">File</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {importHistoryData && importHistoryData
+                                    .filter((row) => isAdmin() || row.userId === user.id)
+                                    .map((row) => (
+                                    <TableRow
+                                        key={row.id}
+                                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                                    >
+                                        <TableCell component="th" scope="row">
+                                            {row.id}
+                                        </TableCell>
+                                        <TableCell align="center">
+                                            <p style={{margin: "0", color: row.status === 'SUCCESS' ? "green" : "#C10020"}}>{row.status}</p>
+                                        </TableCell>
+                                        <TableCell align="center">{row.userId}</TableCell>
+                                        <TableCell align="center">{row.objectsCount}</TableCell>
+                                        {/*<TableCell align="center">*/}
+                                        {/*    {row.status === 'SUCCESS' &&*/}
+                                        {/*        <IconButton*/}
+                                        {/*            onClick={() => {downloadFile(row.fileName)}}*/}
+                                        {/*        >*/}
+                                        {/*            <FileDownloadIcon/>*/}
+                                        {/*        </IconButton>*/}
+                                        {/*    }*/}
+                                        {/*</TableCell>*/}
+                                    </TableRow>
+                                ))}
 
-            {/*</Dialog>*/}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+
+                    {importHistoryData && importHistoryData.filter((row) => isAdmin() || row.userId === user.id).length === 0 &&
+                        <Typography color="#A9A9A9" fontSize="25px" fontStyle="italic" sx={{display: "flex", justifyContent: "center", marginTop: "10px"}}>
+                            Nothing to show
+                        </Typography>
+                    }
+
+                </DialogContent>
+
+            </Dialog>
 
 
             <Notification openCondition={requestError} onNotificationClose={handleNotificationClose} severity="error" responseText="Operation on object failed, try again"/>
 
-            {/*<Notification*/}
-            {/*    openCondition={fileImportStatus !== ''}*/}
-            {/*    onNotificationClose={() => {setFileImportStatus('')}}*/}
-            {/*    severity={fileImportStatus}*/}
-            {/*    responseText={fileImportStatus === 'success' ? 'File has been successfully imported' : 'Error while importing file'}*/}
-            {/*    />*/}
+            <Notification
+                openCondition={fileImportStatus !== ''}
+                onNotificationClose={() => {setFileImportStatus('')}}
+                severity={fileImportStatus}
+                responseText={fileImportStatus === 'success' ? 'File has been successfully imported' : 'Error while importing file'}
+                />
 
         </div>
     );

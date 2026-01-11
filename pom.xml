@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>ang</groupId>
-    <artifactId>lab1</artifactId>
+    <artifactId>lab2</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>lab1</name>
-    <description>lab1</description>
+    <name>lab2</name>
+    <description>lab2</description>
     <url/>
     <licenses>
         <license/>
@@ -116,6 +116,19 @@
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-web</artifactId>
         </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-xml</artifactId>
+            <version>2.15.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>2.15.0</version>
+        </dependency>
+
     </dependencies>
 
     <build>
